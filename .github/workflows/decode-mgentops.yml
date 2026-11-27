@@ -1,0 +1,35 @@
+name: decode-mgentops
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  decode:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Decode cover PNG and remove this workflow
+        run: |
+          set -euo pipefail
+          python3 - << 'PY'
+          import base64, pathlib, sys
+          p = pathlib.Path('images/works/mgentops.png')
+          raw = p.read_bytes()
+          if raw[:8] == b'\x89PNG\r\n\x1a\n':
+              print('already a png', len(raw))
+              sys.exit(0)
+          out = base64.b64decode(raw.decode('ascii').strip())
+          if out[:8] != b'\x89PNG\r\n\x1a\n':
+              raise SystemExit('decoded bytes are not a png: ' + repr(out[:16]))
+          p.write_bytes(out)
+          print('decoded png bytes', len(out))
+          PY
+          rm -f .github/workflows/decode-mgentops.yml
+          rmdir .github/workflows 2>/dev/null || true
+          rmdir .github 2>/dev/null || true
+          git config user.name "jungkang0911"
+          git config user.email "78991462+jungkang0911@users.noreply.github.com"
+          git add -A
+          git status
+          git commit -m "Rewrite portfolio: AI solution architect positioning, works grouped by specialty"
+          git push
