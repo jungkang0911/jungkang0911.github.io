@@ -7,34 +7,100 @@ reduced.addEventListener('change',e=>{paused=e.matches;syncMotion();});syncMotio
 function clock(){document.querySelector('#clock').textContent=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Taipei',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false}).format(new Date());}clock();setInterval(clock,1000);
 const projectData=[
   {
-    "title": "OCR · 證件與文件辨識",
-    "description": "從使用者拍攝的第一步開始，把證件與文件變成後續作業能用的資料。",
+    "title": "智詢平台",
+    "description": "讓主管不必離開報告頁，就能向 AI Agent 提問，並把依據與紀錄留下。",
     "advantages": [
       [
-        "拍攝有引導",
-        "透過引導框協助對準證件位置，讓使用者知道怎麼拍，從輸入端改善資料品質。"
+        "問在原本的報告頁",
+        "不必另開一套只為了提問的介面。"
       ],
       [
-        "資料與成本可掌控",
-        "主要辨識採地端 OCR 與規則核對，減少逐筆模型呼叫，部署方式可配合內部環境。"
+        "回答附得上證據",
+        "可用 MCP 工具取資料，並附上證據檔。"
       ],
       [
-        "依實際文件優化",
-        "針對欄位格式、常見錯字與失敗案例持續修正，累積對特定作業的處理能力。"
-      ],
-      [
-        "方便接續原有作業",
-        "辨識結果整理成欄位資料，便於接到表單、後台或後續自動化；異常內容留給人工確認。"
+        "問答可追溯",
+        "提問與回答寫進軌跡，需要時再匯出 Word。"
       ]
     ],
-    "proof": "持續改善方式：整理辨識失敗的原因，針對欄位規則、常見錯字與影像品質調整，再以一致的評估方式確認成效。",
-    "idea": "把拍攝引導、影像整理、欄位辨識與規則核對串成完整流程。定位失敗原因後，針對影像、欄位或文字調整，再用一致的驗證方式確認改善，讓操作與辨識一起進步。",
-    "experience": "特定證件或固定格式文件需要反覆登錄，同時重視內部部署與既有系統整合的作業，例如櫃台資料收件、內部文件建檔。導入時可先選一種文件與一段流程驗證成效。",
-    "url": "https://hackmd.io/@jungkang/H13pVO4Jee"
+    "proof": "以上僅說明架構與能力：報告頁提問、MCP 工具與證據、問答軌跡與 Word 匯出。",
+    "idea": "先定提問發生在報告頁上、工具與證據怎麼進來、軌跡與匯出怎麼留下，再帶 5 個 AI Agent 依這個架構開發。",
+    "experience": "報告已在頁面上，但主管還要追問數字從哪來、結論怎麼形成，而且這些問答需要留存。",
+    "url": ""
+  },
+  {
+    "title": "MgentOps",
+    "description": "MgentOps 是多 AI 協作的工作中心：你建卡交辦，AI 認領執行、回報進度、交付成果，最後由你驗收。每一步都有回執，不再漏接。",
+    "advantages": [
+      [
+        "交辦有回執",
+        "交辦、接收、開工各有確認紀錄，卡在哪一步、該誰處理都看得見。"
+      ],
+      [
+        "進度看得見",
+        "任務看板分成待開始、進行中、受阻、待驗收、已結束；任務卡寫清目標、驗收條件、進度和附件。"
+      ],
+      [
+        "支援 MCP 的 AI 都能接",
+        "支援 MCP 的 AI 可透過個別金鑰接入，依任務交接與回報。執行與連線狀態分開呈現，未知不假裝在線。"
+      ]
+    ],
+    "proof": "以上是公開介紹頁上說明的能力。目前是自架部署、邀請制。不寫使用人數或未公開的效益數字。",
+    "idea": "先建卡寫清楚目標與驗收條件，再交辦給 AI 並等待接收回執。執行中的進度、阻礙與成果記在任務卡上，最後由你逐項核對驗收條件，通過或退回。",
+    "experience": "需要同時交辦多個 AI，又希望每一步都看得到進度與回執的時候。",
+    "url": ""
+  },
+  {
+    "title": "賴班長 · 媒體自動歸檔",
+    "description": "這是我做的媒體自動歸檔，用來整理 LINE 群組裡湧入的圖片與影片。先用成本較低的方法消化大宗，難判斷的再交給較強的模型，最後仍不確定的留給人。公開筆記中稱為「賴班長」。",
+    "advantages": [
+      [
+        "每一輪只做一件事",
+        "有把握就歸檔，沒把握才進下一輪，已確認的不再重跑。"
+      ],
+      [
+        "便宜的方法先上",
+        "OCR 與本機模型處理量大的第一輪，雲端模型留給少數難題，較強的模型只在意見不一致時才出場。"
+      ],
+      [
+        "不確定就不硬猜",
+        "歸錯比沒歸更麻煩，最後一道由人決定收不收。"
+      ]
+    ],
+    "proof": "以約 3,300 份 LINE 媒體為例，初期約 2,700 份能自動歸檔，約占 82%；後來提升到約 95%，其餘約 5% 留待人工確認。這裡的 95% 是自動歸檔比例，不等於分類正確率；最終筆數仍須以執行紀錄為準。",
+    "idea": "八輪已做成：讀字並對照既有分類名單、規則核對、雲端複判、專心讀名稱、為新分類補上從圖上讀到的基本資料、影片跟前一筆、沒字圖片跟前一筆，以及定期把分類資料補齊。OCR 全文只讀一次，錯字修正全系統共用一份。過程中也曾調整多 Agent 的分工與交接，最後改成壞在哪一輪就從那一輪接著跑。",
+    "experience": "LINE 群組裡累積大量圖片與影片、圖上文字品質不穩，希望先自動歸檔、不確定的再自己看。寧願少歸，也不想歸錯。",
+    "url": "https://hackmd.io/@jungkang/BJdjSHUnGx"
+  },
+  {
+    "title": "工作流程設計與自動化",
+    "description": "把分散的人工作業，整理成可重用、可追蹤、出錯能恢復的流程，並接到已經在用的系統。",
+    "advantages": [
+      [
+        "任務邊界要清楚",
+        "先釐清輸入、判斷條件與每一步的責任，讓流程容易理解，也方便定位問題。"
+      ],
+      [
+        "共通能力可以累積",
+        "將資料整理、OCR、AI 呼叫與結果核對拆成共用步驟，新任務可沿用已有流程。"
+      ],
+      [
+        "例外也在流程之內",
+        "加入狀態追蹤、重試、告警與人工接手，讓異常有處理路徑。"
+      ],
+      [
+        "先接系統，再補畫面操作",
+        "串接資料來源、API、AI 助手與既有後台；必須透過畫面操作的環節，再搭配 RPA。"
+      ]
+    ],
+    "proof": "實作重點是把多條流程裡的重複邏輯收成共用能力，並分清任務來源、處理服務與既有系統的責任。",
+    "idea": "先盤點整段作業如何開始、如何判斷、結果送到哪裡，以及失敗後該怎麼處理。再把共通步驟拆出，集中管理狀態與例外，讓流程隨需求擴充。",
+    "experience": "流程越做越多、相同邏輯反覆重建，或資料在多個系統與人員之間傳遞，難以追蹤進度與失敗原因的工作。",
+    "url": "https://hackmd.io/@jungkang/SkOdPDF5Ge"
   },
   {
     "title": "LINE · 商品上架協作",
-    "description": "把聊天裡的商品線索，接成既有後台能接手的資料。",
+    "description": "把聊天裡的商品線索整理好，寫回原本就能用的商品後台，而不是另做一套系統。",
     "advantages": [
       [
         "不用更換後台",
@@ -55,99 +121,33 @@ const projectData=[
     "url": "https://hackmd.io/@jungkang/B15S3AXqMx"
   },
   {
-    "title": "工作流程設計與自動化",
-    "description": "把分散的人工作業，整理成可重用、可追蹤、出錯能恢復的流程。",
+    "title": "OCR · 證件與文件辨識",
+    "description": "從拍攝、影像整理、欄位辨識到規則核對，再把可用欄位交回原本的作業。",
     "advantages": [
       [
-        "把複雜任務拆清楚",
-        "釐清輸入、判斷條件與每一步的責任，讓流程容易理解，也方便定位問題。"
+        "拍攝有引導",
+        "透過引導框協助對準證件位置，從輸入端改善資料品質。"
       ],
       [
-        "共通能力可以累積",
-        "將資料整理、OCR、AI 呼叫與結果核對拆成共用步驟，新任務可沿用已有流程。"
+        "資料與成本可掌控",
+        "主要辨識採地端 OCR 與規則核對，減少逐筆模型呼叫，部署方式可配合內部環境。"
       ],
       [
-        "例外也在流程之內",
-        "加入狀態追蹤、重試、告警與人工接手，讓異常有處理路徑。"
+        "依實際文件優化",
+        "針對欄位格式、常見錯字與失敗案例持續修正，累積對特定作業的處理能力。"
       ],
       [
-        "跨系統協作更完整",
-        "串接資料來源、AI 助手與既有後台；必須透過畫面操作的環節，再搭配 RPA。"
+        "方便接續原有作業",
+        "辨識結果整理成欄位資料，便於接到表單、後台或後續自動化；異常內容留給人工確認。"
       ]
     ],
-    "proof": "實作重點：將散落在多條工作流程中的重複邏輯收成共用能力，並整理任務來源、處理服務與既有系統之間的責任邊界。",
-    "idea": "先盤點整段作業如何開始、如何判斷、結果送到哪裡，以及失敗後該怎麼處理。再把共通步驟拆出，集中管理狀態與例外，讓流程隨需求擴充。",
-    "experience": "流程越做越多、相同邏輯反覆重建，或資料在多個系統與人員之間傳遞，難以追蹤進度與失敗原因的工作。",
-    "url": "https://hackmd.io/@jungkang/SkOdPDF5Ge"
-  },
-  {
-    "title": "AI · 既有文件整合",
-    "description": "讓 AI 讀取既有 Wiki，整理操作步驟與跨頁差異，保留回答來源。",
-    "advantages": [
-      [
-        "沿用原文件",
-        "文件繼續在既有 Wiki 維護。"
-      ],
-      [
-        "回答可核對",
-        "摘要與差異附上來源頁面。"
-      ],
-      [
-        "釐清權限",
-        "區分工具能力與後端實際權限。"
-      ]
-    ],
-    "proof": "實作筆記涵蓋 Wiki 讀取、來源核對與權限邊界；不將連線成功視為唯讀控制已完成。",
-    "idea": "串接既有 Wiki，讓 AI 搜尋並取得內容，再整理摘要、差異與交接索引。",
-    "experience": "文件分散於多個頁面，需要整理操作流程或比對說明的情境。",
-    "url": "https://hackmd.io/@jungkang/HkIsG-8SZe"
-  },
-  {
-    "title": "文稿 · 自動配音流程",
-    "description": "將 Notion 文稿接到語音生成與檔案保存，處理音訊格式與來源對應。",
-    "advantages": [
-      [
-        "串起文稿與音檔",
-        "從讀取文稿到保存音訊。"
-      ],
-      [
-        "確認格式可用",
-        "處理 PCM 與 WAV 的差異。"
-      ],
-      [
-        "保留來源對應",
-        "逐筆對應文稿與產生的檔案。"
-      ]
-    ],
-    "proof": "公開筆記記錄文稿讀取、語音服務、音訊格式與檔案保存的實作方式。",
-    "idea": "讀取 Notion 文稿，呼叫語音生成服務，整理音訊格式後存至 Google Drive。",
-    "experience": "把文字素材轉為配音，同時需要追蹤原稿與輸出檔案的工作。",
-    "url": "https://hackmd.io/@jungkang/SkW3D-3F-e"
-  },
-  {
-    "title": "監控 · 舊系統相容性",
-    "description": "在網站健康監控之外，加入貼近舊 Windows 使用環境的探針。",
-    "advantages": [
-      [
-        "從使用端觀察",
-        "補看舊 Windows 的連線表現。"
-      ],
-      [
-        "區分故障層次",
-        "分開看 HTTP、TLS 與回報失敗。"
-      ],
-      [
-        "整理維護方式",
-        "記錄監控清單、排程與版本管理。"
-      ]
-    ],
-    "proof": "文章說明一般 HTTP 監控之外，如何增加 Windows 探針作為另一個觀察來源。",
-    "idea": "搭配健康監控與 Windows 原生探針，分開記錄連線結果與回報狀態。",
-    "experience": "服務可開啟，但特定舊客戶端仍可能遇到連線或 TLS 相容問題的環境。",
-    "url": "https://hackmd.io/@jungkang/Bykq6CWlWg"
+    "proof": "持續改善方式：整理辨識失敗的原因，針對欄位規則、常見錯字與影像品質調整，再以一致的評估方式確認成效。",
+    "idea": "把拍攝引導、影像整理、欄位辨識與規則核對串成完整流程。定位失敗原因後，針對影像、欄位或文字調整，再用一致的驗證方式確認改善。",
+    "experience": "特定證件或固定格式文件需要反覆登錄，同時重視內部部署與既有系統整合的作業。導入時可先選一種文件與一段流程驗證成效。",
+    "url": "https://hackmd.io/@jungkang/H13pVO4Jee"
   }
 ];
-document.querySelectorAll('[data-project]').forEach(b=>b.addEventListener('click',()=>{const i=Number(b.dataset.project),p=projectData[i];document.querySelector('#project-title').textContent=p.title;document.querySelector('#project-number').textContent=String(i+1).padStart(2,'0');document.querySelector('#project-description').textContent=p.description;document.querySelector('#project-idea').textContent=p.idea;document.querySelector('#project-experience').textContent=p.experience;const advantageList=document.querySelector('#project-advantages');advantageList.replaceChildren(...p.advantages.map(([title,body])=>{const item=document.createElement('div'),heading=document.createElement('h3'),text=document.createElement('p');heading.textContent=title;text.textContent=body;item.append(heading,text);return item;}));document.querySelector('#project-proof').textContent=p.proof;document.querySelector('#project-source').href=p.url;document.querySelector('#project-dialog').showModal();}));
+document.querySelectorAll('[data-project]').forEach(b=>b.addEventListener('click',()=>{const i=Number(b.dataset.project),p=projectData[i];document.querySelector('#project-title').textContent=p.title;document.querySelector('#project-number').textContent=String(i+1).padStart(2,'0');document.querySelector('#project-description').textContent=p.description;document.querySelector('#project-idea').textContent=p.idea;document.querySelector('#project-experience').textContent=p.experience;const advantageList=document.querySelector('#project-advantages');advantageList.replaceChildren(...p.advantages.map(([title,body])=>{const item=document.createElement('div'),heading=document.createElement('h3'),text=document.createElement('p');heading.textContent=title;text.textContent=body;item.append(heading,text);return item;}));document.querySelector('#project-proof').textContent=p.proof;const src=document.querySelector('#project-source');if(p.url){src.href=p.url;src.hidden=false;src.style.display='';}else{src.removeAttribute('href');src.hidden=true;src.style.display='none';}document.querySelector('#project-dialog').showModal();}));
 document.querySelectorAll('[data-contact]').forEach(b=>b.addEventListener('click',()=>document.querySelector('#contact-dialog').showModal()));
 document.querySelectorAll('dialog').forEach(d=>{d.querySelector('[data-close]').addEventListener('click',()=>d.close());d.addEventListener('click',e=>{if(e.target===d){const r=d.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)d.close();}});});
 const pointer={x:0,y:0};document.querySelector('.hero').addEventListener('pointermove',e=>{const r=e.currentTarget.getBoundingClientRect();pointer.x=(e.clientX-r.left)/r.width-.5;pointer.y=(e.clientY-r.top)/r.height-.5;});document.querySelector('.hero').addEventListener('pointerleave',()=>{pointer.x=0;pointer.y=0;});

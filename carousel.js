@@ -1,5 +1,5 @@
 const workCards = document.querySelector('.projects');
-if (workCards) {
+if (workCards && document.querySelector('#work-next') && !document.querySelector('.work-group')) {
   const viewport = document.createElement('div');
   viewport.className = 'work-viewport';
   workCards.before(viewport);
