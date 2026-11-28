@@ -48,7 +48,8 @@ const projectData=[
     "proof": "以上是公開介紹頁上說明的能力。目前是自架部署、邀請制。不寫使用人數或未公開的效益數字。",
     "idea": "先建卡寫清楚目標與驗收條件，再交辦給 AI 並等待接收回執。執行中的進度、阻礙與成果記在任務卡上，最後由你逐項核對驗收條件，通過或退回。",
     "experience": "需要同時交辦多個 AI，又希望每一步都看得到進度與回執的時候。",
-    "url": ""
+    "url": "https://mgentops.aing.tw/",
+    "linkLabel": "前往 MgentOps ↗"
   },
   {
     "title": "賴班長 · 媒體自動歸檔",
@@ -147,7 +148,7 @@ const projectData=[
     "url": "https://hackmd.io/@jungkang/H13pVO4Jee"
   }
 ];
-document.querySelectorAll('[data-project]').forEach(b=>b.addEventListener('click',()=>{const i=Number(b.dataset.project),p=projectData[i];document.querySelector('#project-title').textContent=p.title;document.querySelector('#project-number').textContent=String(i+1).padStart(2,'0');document.querySelector('#project-description').textContent=p.description;document.querySelector('#project-idea').textContent=p.idea;document.querySelector('#project-experience').textContent=p.experience;const advantageList=document.querySelector('#project-advantages');advantageList.replaceChildren(...p.advantages.map(([title,body])=>{const item=document.createElement('div'),heading=document.createElement('h3'),text=document.createElement('p');heading.textContent=title;text.textContent=body;item.append(heading,text);return item;}));document.querySelector('#project-proof').textContent=p.proof;const src=document.querySelector('#project-source');if(p.url){src.href=p.url;src.hidden=false;src.style.display='';}else{src.removeAttribute('href');src.hidden=true;src.style.display='none';}document.querySelector('#project-dialog').showModal();}));
+document.querySelectorAll('[data-project]').forEach(b=>b.addEventListener('click',()=>{const i=Number(b.dataset.project),p=projectData[i];document.querySelector('#project-title').textContent=p.title;document.querySelector('#project-number').textContent=String(i+1).padStart(2,'0');document.querySelector('#project-description').textContent=p.description;document.querySelector('#project-idea').textContent=p.idea;document.querySelector('#project-experience').textContent=p.experience;const advantageList=document.querySelector('#project-advantages');advantageList.replaceChildren(...p.advantages.map(([title,body])=>{const item=document.createElement('div'),heading=document.createElement('h3'),text=document.createElement('p');heading.textContent=title;text.textContent=body;item.append(heading,text);return item;}));document.querySelector('#project-proof').textContent=p.proof;const src=document.querySelector('#project-source');if(p.url){src.href=p.url;src.hidden=false;src.style.display='';src.textContent=p.linkLabel||'閱讀完整實作紀錄';}else{src.removeAttribute('href');src.hidden=true;src.style.display='none';src.textContent='閱讀完整實作紀錄';}document.querySelector('#project-dialog').showModal();}));
 document.querySelectorAll('[data-contact]').forEach(b=>b.addEventListener('click',()=>document.querySelector('#contact-dialog').showModal()));
 document.querySelectorAll('dialog').forEach(d=>{d.querySelector('[data-close]').addEventListener('click',()=>d.close());d.addEventListener('click',e=>{if(e.target===d){const r=d.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)d.close();}});});
 const pointer={x:0,y:0};document.querySelector('.hero').addEventListener('pointermove',e=>{const r=e.currentTarget.getBoundingClientRect();pointer.x=(e.clientX-r.left)/r.width-.5;pointer.y=(e.clientY-r.top)/r.height-.5;});document.querySelector('.hero').addEventListener('pointerleave',()=>{pointer.x=0;pointer.y=0;});
@@ -212,6 +213,33 @@ if(el.id==='hero-art'){
     if(c.roundRect){c.roundRect(px,py,tw,th,rad);}
     else{c.rect(px,py,tw,th);}
     c.stroke();
+  }
+  c.globalAlpha=1;
+}else if(el.dataset.art==='board'){
+  const lanes=4,pad=w*.1,laneW=(w-pad*2)/lanes,top=h*.18,bot=h*.84,H=bot-top;
+  c.lineWidth=.7;c.strokeStyle='#7ecfc0';
+  for(let i=0;i<=lanes;i++){
+    const x=pad+i*laneW;
+    c.globalAlpha=.22;c.beginPath();c.moveTo(x,top);c.lineTo(x,bot);c.stroke();
+  }
+  c.globalAlpha=.12;c.beginPath();c.moveTo(pad,top);c.lineTo(pad+lanes*laneW,top);c.stroke();
+  c.beginPath();c.moveTo(pad,bot);c.lineTo(pad+lanes*laneW,bot);c.stroke();
+  const cards=7;
+  for(let i=0;i<cards;i++){
+    const cycle=(t*.13+i/cards)%1,stage=cycle*lanes,lane=Math.min(lanes-1,Math.floor(stage)),u=stage-lane;
+    const x=pad+(lane+.5)*laneW,y=top+18+u*(H-36),tw=laneW*.58,th=13,rad=2.2,px=x-tw/2,py=y-th/2;
+    c.strokeStyle=i%3===0?'#f2c56a':'#d8f4ef';
+    c.globalAlpha=.28+.32*((Math.sin(t*1.1+i)+1)/2);
+    c.beginPath();
+    if(c.roundRect){c.roundRect(px,py,tw,th,rad);}else{c.rect(px,py,tw,th);}
+    c.stroke();
+  }
+  c.fillStyle='#f2c56a';
+  for(let i=0;i<lanes;i++){
+    const hop=(t*.35+i*.25)%1;
+    const x=pad+(i+.5)*laneW,y=top+8+hop*(H-16);
+    c.globalAlpha=.35+.4*(1-Math.abs(hop-.5)*2);
+    c.beginPath();c.arc(x,y,1.8,0,Math.PI*2);c.fill();
   }
   c.globalAlpha=1;
 }else if(el.dataset.art==='garden'){

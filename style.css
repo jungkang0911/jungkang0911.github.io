@@ -30,3 +30,7 @@ a.skill-card:hover,a.skill-card:focus-visible{border-color:#8a8c82;transform:tra
 
 .inquire{background:#1a2330;color:#dce6f5}
 .rounds{background:#2b2018;color:#f3e4cc}
+
+.board{background:#15363a;color:#d8f4ef}
+.project-block{min-width:0;display:flex;flex-direction:column}
+.project-ext{margin-top:12px;font-size:13px;align-self:flex-start}
