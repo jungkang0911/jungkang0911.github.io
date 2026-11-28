@@ -27,3 +27,6 @@ a.skill-card:hover,a.skill-card:focus-visible{border-color:#8a8c82;transform:tra
 .skills-in-work .skill-grid{margin-top:18px}
 .skills-in-work .skills-note{margin-top:18px}
 @media(max-width:640px){.work-group{margin-top:36px}.work-group-bar{padding-top:18px;margin-bottom:16px}.work-group-bar h3{font-size:18px}}
+
+.inquire{background:#1a2330;color:#dce6f5}
+.rounds{background:#2b2018;color:#f3e4cc}
