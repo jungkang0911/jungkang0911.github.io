@@ -37,8 +37,8 @@ function drawHuman(){if(!pw||!ph||!humanImage.complete||!humanImage.naturalWidth
   const handY=(wristX*sin+wristY*(cos-1))-lift*6*p.arm;
   return [left+(p.x+expand+sway+handX+Math.sin(t*.6+p.phase)*p.spread*.55+Math.sin(p.phase*3)*loose+smoothX*8*(1-p.y/500))*scale,top+(p.y+rise+handY+Math.cos(t*.5+p.phase)*p.spread*.55+Math.cos(p.phase*2)*loose+smoothY*5)*scale];
  });
- c.strokeStyle='#22231f';c.lineWidth=mobile?.45:.55;
- c.globalAlpha=.29+breath*.035;c.beginPath();for(const [a,b] of edges){const p=rendered[a],q=rendered[b];c.moveTo(p[0],p[1]);c.lineTo(q[0],q[1]);}c.stroke();
+ c.strokeStyle='#e8e8e8';c.lineWidth=mobile?.45:.55;
+ c.globalAlpha=.5+breath*.08;c.beginPath();for(const [a,b] of edges){const p=rendered[a],q=rendered[b];c.moveTo(p[0],p[1]);c.lineTo(q[0],q[1]);}c.stroke();
  // Longer loose strands dissolve around the head and shoulder, not the hand.
  c.globalAlpha=.28;c.lineWidth=.6;c.beginPath();for(let i=0;i<points.length;i+=17){const p=points[i];if(p.x<290)continue;const r=rendered[i],length=(7+18*dissolve)*scale,dx=Math.sin(p.phase+t*.12)*length,dy=Math.cos(p.phase*2+t*.1)*length;c.moveTo(r[0],r[1]);c.lineTo(r[0]+dx,r[1]+dy);c.lineTo(r[0]+dx+Math.sin(p.phase)*length*.5,r[1]+dy-length*.3);}c.stroke();c.globalAlpha=1;
 }
