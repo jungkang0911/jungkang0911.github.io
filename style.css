@@ -93,14 +93,14 @@ header nav a:hover,header .logo:hover,header .contact-link:hover{opacity:1;text-
   position:relative;
   padding:calc(var(--header-h) + 28px) var(--pad) 36px;
   isolation:isolate;
-  overflow:visible;
+  overflow:hidden;
 }
 #hero-art{
-  position:absolute;left:0;top:0;
-  width:100%;height:min(100vh, 900px);
+  position:absolute;inset:0;
+  width:100%;height:100%;
   z-index:0;pointer-events:none;opacity:.28;
 }
-.hero-top,.hero-grid,.human-pin,.human-hero,.hero-bottom{position:relative;z-index:1}
+.hero-top,.hero-grid,.human-hero,.hero-bottom{position:relative;z-index:1}
 .hero-top{
   display:flex;justify-content:space-between;align-items:baseline;gap:16px;
   margin-bottom:clamp(28px,5vw,56px);
@@ -147,19 +147,14 @@ header nav a:hover,header .logo:hover,header .contact-link:hover{opacity:1;text-
 .arrow{font-family:var(--font-mono);font-size:14px}
 .line-icon{display:none}
 
-.human-pin{
-  height:165vh;
-  margin:0 0 22px;
-}
 .human-hero{
-  position:sticky;
-  top:var(--header-h);
-  z-index:2;
+  position:relative;
   border-radius:4px;overflow:hidden;
   background:#1a1a1a;
-  height:clamp(300px,58vh,620px);
+  min-height:clamp(220px,32vw,420px);
+  margin-bottom:22px;
 }
-#human-art{display:block;width:100%;height:100%}
+#human-art{display:block;width:100%;height:clamp(220px,32vw,420px)}
 .human-caption{
   position:absolute;left:18px;bottom:16px;
   font-family:var(--font-mono);
@@ -461,9 +456,6 @@ dialog h2 em,#contact-title em{font-style:italic}
 /* Reduced motion */
 @media (prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}
-  .human-pin{height:auto;margin-bottom:22px}
-  .human-hero{position:relative;top:auto}
-  .scroll-reveal{opacity:1!important;transform:none!important}
   *,*::before,*::after{animation:none!important;transition:none!important}
   .pull-progress{display:none}
   .project-open{opacity:1;transform:none}
@@ -473,7 +465,6 @@ body.paused .project-art canvas{/* draw loop respects paused in JS */}
 /* Mobile */
 @media (max-width:640px){
   :root{--header-h:108px;--pad:18px}
-  .human-pin{height:130vh}
   header{
     height:auto;padding:14px var(--pad) 12px;
     grid-template-columns:1fr auto;
@@ -613,14 +604,3 @@ footer{min-height:clamp(320px,48vh,560px)}
   .big-contact{font-size:clamp(36px,12vw,52px)}
 }
 
-
-/* Subtle Mantis-like scroll reveals */
-.scroll-reveal{
-  opacity:0;
-  transform:translateY(18px);
-  transition:opacity .8s cubic-bezier(.84,0,.16,1),transform .8s cubic-bezier(.84,0,.16,1);
-}
-.scroll-reveal.is-in{
-  opacity:1;
-  transform:none;
-}
