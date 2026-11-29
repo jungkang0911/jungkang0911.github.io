@@ -154,7 +154,9 @@ header nav a:hover,header .logo:hover,header .contact-link:hover{opacity:1;text-
   min-height:clamp(220px,32vw,420px);
   margin-bottom:22px;
 }
-#human-art{display:block;width:100%;height:clamp(220px,32vw,420px)}
+#human-art{display:block;width:100%;height:clamp(220px,32vw,420px);touch-action:pan-y}
+.human-hero{cursor:grab;touch-action:pan-y;-webkit-user-select:none;user-select:none}
+.human-hero.is-dragging{cursor:grabbing}
 .human-caption{
   position:absolute;left:18px;bottom:16px;
   font-family:var(--font-mono);
