@@ -1,16 +1,106 @@
 const portrait=document.querySelector('#human-art'),pen=portrait.getContext('2d');
 const humanHero=document.querySelector('.human-hero');
-const heroSection=document.querySelector('.hero');
-let pw=0,ph=0,lastDraw=-1,points=[],edges=[];
+let pw=0,ph=0,lastDraw=-1,points=[],edges=[],adj=[],strands={hand:[],arm:[],body:[],contour:[]};
 const humanImage=new Image();humanImage.src='images/human-wire.png';
 let seed=901;const random=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};
 const CX=358,CY=208;
 const reduceMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
-let dragYaw=0,dragPitch=0,velYaw=0,velPitch=0;
-let dragging=false,armed=false,dragId=null;
-let startX=0,startY=0,lastX=0,lastY=0,lastMoveT=0;
-let returning=false,returnAt=0,fromYaw=0,fromPitch=0,fromVelYaw=0,fromVelPitch=0;
-const YAW_PER_PX=Math.PI/280,PITCH_PER_PX=0.0032,PITCH_MAX=0.38,SLOP=10,RETURN_MS=1250;
+
+function isBoundary(i){
+ const n=adj[i];
+ if(!n||n.length<=3)return true;
+ const angs=n.map(j=>Math.atan2(points[j].y-points[i].y,points[j].x-points[i].x)).sort((a,b)=>a-b);
+ let gap=0;
+ for(let k=0;k<angs.length;k++){
+  const a=angs[k],b=angs[(k+1)%angs.length]+(k===angs.length-1?Math.PI*2:0);
+  if(b-a>gap)gap=b-a;
+ }
+ return gap>1.85;
+}
+function walk(start,maxLen,allow,used){
+ const path=[start];
+ let cur=start,prev=-1;
+ used[start]=(used[start]||0)+1;
+ for(let step=0;step<maxLen;step++){
+  const nbrs=adj[cur];
+  if(!nbrs||!nbrs.length)break;
+  let best=-1,bestScore=-1e9;
+  for(const j of nbrs){
+   if(j===prev)continue;
+   if(allow&&!allow(j))continue;
+   let score=0;
+   if(prev>=0){
+    const vx=points[cur].x-points[prev].x,vy=points[cur].y-points[prev].y;
+    const wx=points[j].x-points[cur].x,wy=points[j].y-points[cur].y;
+    const dl=Math.hypot(vx,vy)*Math.hypot(wx,wy)||1;
+    score+=(vx*wx+vy*wy)/dl*3.2;
+   }else{
+    score+=points[j].salt;
+   }
+   score-=(used[j]||0)*1.15;
+   if(score>bestScore){bestScore=score;best=j;}
+  }
+  if(best<0||bestScore<-3.5)break;
+  path.push(best);
+  used[best]=(used[best]||0)+1;
+  prev=cur;cur=best;
+ }
+ return path;
+}
+function buildStrands(){
+ adj=points.map(()=>[]);
+ for(const e of edges){adj[e.i].push(e.j);adj[e.j].push(e.i);}
+ const used={},boundary=points.map((_,i)=>i).filter(isBoundary);
+ const strandsOut={hand:[],arm:[],body:[],contour:[]};
+ const push=(bucket,path,salt,kind)=>{if(path.length>=4)bucket.push({path,salt,kind});};
+
+ // Dense short-to-medium strands in the hand, overflowing slightly into the wrist.
+ for(let i=0;i<points.length;i++){
+  const p=points[i];
+  if(p.hand<.42)continue;
+  if((i%2)&&p.hand<.7)continue;
+  const len=10+Math.floor(p.salt*14);
+  push(strandsOut.hand,walk(i,len,j=>points[j].hand>.12||points[j].arm>.35,used),p.salt,'hand');
+ }
+ // A second, slightly independent pass for tangle in the palm and fingers.
+ const used2={};
+ for(let i=0;i<points.length;i+=3){
+  const p=points[i];if(p.hand<.5)continue;
+  const len=8+Math.floor(p.salt*10);
+  push(strandsOut.hand,walk(i,len,j=>points[j].hand>.2,used2),p.salt+.17,'hand2');
+ }
+
+ // Longer strands that travel along the forearm toward the body.
+ const usedArm={};
+ for(let i=0;i<points.length;i+=5){
+  const p=points[i];if(p.arm<.3||p.hand>.7)continue;
+  push(strandsOut.arm,walk(i,22+Math.floor(p.salt*16),j=>points[j].arm>.12||points[j].chest>.2||points[j].hand>.2,usedArm),p.salt,'arm');
+ }
+
+ // Sparse wandering body / far-shoulder / hair strands.
+ const usedBody={};
+ for(let i=0;i<points.length;i+=8){
+  const p=points[i];if(p.hand>.3||p.arm>.7)continue;
+  push(strandsOut.body,walk(i,18+Math.floor(p.salt*20),j=>points[j].hand<.55,usedBody),p.salt,'body');
+ }
+
+ // Darker silhouette contours for the head and shoulder.
+ const usedC={};
+ const outline=boundary.filter(i=>points[i].head>.12||points[i].shoulder>.18||(points[i].chest>.35&&points[i].arm<.4));
+ const outlineSet=new Set(outline);
+ for(let k=0;k<outline.length;k+=2){
+  const i=outline[k];
+  const path=walk(i,28+Math.floor(points[i].salt*18),j=>outlineSet.has(j)||isBoundary(j),usedC);
+  push(strandsOut.contour,path,points[i].salt,'contour');
+ }
+ // Extra head-only outline starts so the profile stays readable.
+ for(let i=0;i<points.length;i+=4){
+  const p=points[i];if(p.head<.25||!isBoundary(i))continue;
+  push(strandsOut.contour,walk(i,22,j=>points[j].head>.08||points[j].shoulder>.15,usedC),p.salt+.3,'head');
+ }
+ return strandsOut;
+}
+
 humanImage.onload=()=>{
  const sample=document.createElement('canvas');sample.width=540;sample.height=360;const sc=sample.getContext('2d',{willReadFrequently:true});sc.drawImage(humanImage,0,0,540,360);const pixels=sc.getImageData(0,0,540,360).data;
  const buckets=new Map();
@@ -30,11 +120,12 @@ humanImage.onload=()=>{
  });
  edges=edges.map(([i,j])=>{
   const a=points[i],b=points[j];
-  const hand=(a.hand+b.hand)/2,arm=(a.arm+b.arm)/2,head=(a.head+b.head)/2,shoulder=(a.shoulder+b.shoulder)/2,chest=(a.chest+b.chest)/2;
-  return {i,j,hand,arm,head,shoulder,chest,salt:random(),loose:head*0.7+shoulder*0.4+chest*0.25-hand};
+  return {i,j,hand:(a.hand+b.hand)/2,arm:(a.arm+b.arm)/2,head:(a.head+b.head)/2,shoulder:(a.shoulder+b.shoulder)/2,chest:(a.chest+b.chest)/2,salt:random()};
  });
+ strands=buildStrands();
  drawHuman();window.__humanReady=true;
 };
+
 function projectPoint(x,y,z,yaw,pitch,scale,left,top){
  if(Math.abs(yaw)<1e-5&&Math.abs(pitch)<1e-5) return [left+x*scale,top+y*scale];
  let px=x-CX,py=y-CY,pz=z;
@@ -45,23 +136,25 @@ function projectPoint(x,y,z,yaw,pitch,scale,left,top){
  const fl=720,pdiv=(fl+z)/(fl+z2);
  return [left+(CX+x2)*scale*pdiv,top+(CY+y2)*scale*pdiv];
 }
-function scribbleTo(c,p,q,salt,t,amp,segs,wander){
- const dx=q[0]-p[0],dy=q[1]-p[1];
- const len=Math.hypot(dx,dy)||1;
- const nx=-dy/len,ny=dx/len;
- c.moveTo(p[0],p[1]);
- for(let s=1;s<=segs;s++){
-  const u=s/segs;
-  const bulge=u*(1-u)*4;
-  const d1=Math.sin(salt*41+t*.28+u*7.4);
-  const d2=Math.sin(salt*17+t*.19+u*13.1)*0.55;
-  const d3=Math.sin(salt*73+t*.33+u*23)*0.28;
-  const along=Math.sin(salt*9+t*.14+u*4.2)*wander*bulge;
-  c.lineTo(
-   p[0]+dx*u+nx*amp*(d1+d2+d3)+dx/len*along,
-   p[1]+dy*u+ny*amp*(d1+d2+d3)+dy/len*along
-  );
+function strokePath(c,path,rendered,salt,t,amp){
+ if(path.length<2)return;
+ const pts=path.map((idx,k)=>{
+  const r=rendered[idx];
+  const prev=rendered[path[Math.max(0,k-1)]];
+  const next=rendered[path[Math.min(path.length-1,k+1)]];
+  const tx=next[0]-prev[0],ty=next[1]-prev[1];
+  const len=Math.hypot(tx,ty)||1;
+  const nx=-ty/len,ny=tx/len;
+  const wob=Math.sin(salt*37+t*.22+k*.55)+.45*Math.sin(salt*19+t*.15+k*1.15)+.18*Math.sin(salt*53+t*.28+k*2.1);
+  return [r[0]+nx*amp*wob,r[1]+ny*amp*wob];
+ });
+ c.moveTo(pts[0][0],pts[0][1]);
+ if(pts.length===2){c.lineTo(pts[1][0],pts[1][1]);return;}
+ for(let k=1;k<pts.length-1;k++){
+  const mx=(pts[k][0]+pts[k+1][0])/2,my=(pts[k][1]+pts[k+1][1])/2;
+  c.quadraticCurveTo(pts[k][0],pts[k][1],mx,my);
  }
+ c.lineTo(pts[pts.length-1][0],pts[pts.length-1][1]);
 }
 function layoutFigure(w,h){
  const mobile=w<650;
@@ -69,11 +162,11 @@ function layoutFigure(w,h){
   const scale=Math.min(w/420,h/560)*0.98;
   return {mobile,scale,left:(w-540*scale)/2+w*.12,top:h*.56};
  }
- const scale=Math.min(w/600,h/580)*1.32;
- // Hand overlaps the title's right side; body drops into the open field below.
- return {mobile,scale,left:w*.12,top:h*.15};
+ // Open field under and to the right of the heading; the hand reaches toward the type.
+ const scale=Math.min(w/680,h/600)*1.18;
+ return {mobile,scale,left:w*.38,top:h*.36};
 }
-function drawHuman(){if(!pw||!ph||!humanImage.complete||!humanImage.naturalWidth)return;
+function drawHuman(){if(!pw||!ph||!humanImage.complete||!humanImage.naturalWidth||!points.length)return;
  const t=typeof time==='number'?time:0,c=pen;
  c.clearRect(0,0,pw,ph);
  const {mobile,scale,left,top}=layoutFigure(pw,ph);
@@ -91,82 +184,57 @@ function drawHuman(){if(!pw||!ph||!humanImage.complete||!humanImage.naturalWidth
   const handY=(wristX*sin+wristY*(cos-1))-lift*6*p.arm;
   const x=p.x+expand+sway+handX+Math.sin(t*.6+p.phase)*p.spread*.55+Math.sin(p.phase*3)*loose+smoothX*8*(1-p.y/500);
   const y=p.y+rise+handY+Math.cos(t*.5+p.phase)*p.spread*.55+Math.cos(p.phase*2)*loose+smoothY*5;
-  return projectPoint(x,y,p.z,dragYaw,dragPitch,scale,left,top);
+  return projectPoint(x,y,p.z,0,0,scale,left,top);
  });
  const pausedMotion=typeof paused==='boolean'&&paused;
  const drift=pausedMotion?0:t;
  c.lineJoin='round';c.lineCap='round';
- c.strokeStyle='#1a1a1a';
 
- // Trailing filaments around the head and far shoulder — long, sparse, slow drift.
- c.globalAlpha=.2;c.lineWidth=mobile?.46:.5;c.strokeStyle='#252525';
+ // Sparse body strands first (lighter, longer wander).
+ c.strokeStyle='#252525';c.globalAlpha=.26;c.lineWidth=mobile?.42:.48;
  c.beginPath();
- for(let i=0;i<points.length;i+=14){
-  const p=points[i];if(p.hand>.22||p.arm>.6)continue;
-  const r=rendered[i],len=(10+18*dissolve+p.head*9+p.shoulder*7)*scale;
-  const ang=p.phase+drift*.1;
-  const mid=[r[0]+Math.sin(ang)*len*.55,r[1]+Math.cos(p.phase*2+drift*.08)*len*.5];
-  const end=[r[0]+Math.sin(ang)*len,r[1]+Math.cos(p.phase*2+drift*.08)*len-len*.22];
-  scribbleTo(c,r,mid,p.salt,drift,1.4*scale,4,4*scale);
-  scribbleTo(c,mid,end,p.salt+.21,drift,1.8*scale,4,5*scale);
+ for(const s of strands.body){
+  strokePath(c,s.path,rendered,s.salt,drift,(1.6+s.salt*1.4)*scale);
  }
  c.stroke();
 
- // Loose body / head / outer shoulder: most triangle edges dropped, longer wander.
- c.globalAlpha=.3;c.lineWidth=mobile?.46:.5;c.strokeStyle='#222';
+ // Arm: medium continuous strands.
+ c.strokeStyle='#1a1a1a';c.globalAlpha=.36;c.lineWidth=mobile?.4:.46;
  c.beginPath();
- for(const e of edges){
-  if(e.hand>.38||e.arm>.75)continue;
-  if(e.salt>0.42)continue;
-  const p=rendered[e.i],q=rendered[e.j];
-  scribbleTo(c,p,q,e.salt,drift,(1.1+e.loose*2.2)*scale,6,(5+e.loose*9)*scale);
+ for(const s of strands.arm){
+  strokePath(c,s.path,rendered,s.salt,drift,(0.9+s.salt*.8)*scale);
  }
  c.stroke();
 
- // Arm and near torso: medium, slightly wandering strokes (skip some edges).
- c.globalAlpha=.4;c.lineWidth=mobile?.4:.46;c.strokeStyle='#1a1a1a';
- c.beginPath();
- for(const e of edges){
-  if(e.hand>.72||(e.arm<.15&&e.chest<.35))continue;
-  if(e.salt<0.28&&e.hand<.35)continue;
-  const p=rendered[e.i],q=rendered[e.j];
-  const amp=(0.55+e.arm*0.7)*scale;
-  const wander=(2.0+e.arm*3.0)*scale;
-  scribbleTo(c,p,q,e.salt+.13,drift,amp,6,wander);
- }
- c.stroke();
-
- // Dense, fine, tangled scribbles in the hand — several tight, drifting passes.
- const handEdges=edges.filter(e=>e.hand>.16);
+ // Hand: several fine, tangled, slowly drifting passes.
  c.strokeStyle='#111';
- for(let pass=0;pass<4;pass++){
-  c.globalAlpha=.26+pass*.11;c.lineWidth=(mobile?.28:.3)+pass*.05;
+ for(let pass=0;pass<3;pass++){
+  c.globalAlpha=.28+pass*.1;c.lineWidth=(mobile?.28:.3)+pass*.05;
   c.beginPath();
-  for(const e of handEdges){
-   if(pass>1&&e.hand<.32&&e.salt<.4)continue;
-   const p=rendered[e.i],q=rendered[e.j];
-   const amp=(0.28+e.hand*0.55+pass*0.12)*scale;
-   const wander=(0.7+e.hand*1.15+pass*0.2)*scale;
-   scribbleTo(c,p,q,e.salt+pass*.27,drift,amp,8,wander);
+  for(const s of strands.hand){
+   if(pass===2&&s.kind!=='hand2'&&s.salt<.4)continue;
+   strokePath(c,s.path,rendered,s.salt+pass*.23,drift,(0.35+pass*.18+s.salt*.3)*scale);
   }
   c.stroke();
  }
 
- // Extra short wriggles in the palm and fingers, offset from the mesh.
- c.globalAlpha=.36;c.lineWidth=mobile?.26:.28;c.strokeStyle='#111';
+ // Head / shoulder silhouette: darker, tighter contour strands.
+ c.strokeStyle='#111';c.globalAlpha=.62;c.lineWidth=mobile?.55:.64;
  c.beginPath();
- for(let i=0;i<points.length;i+=3){
-  const p=points[i];if(p.hand<.5)continue;
-  const r=rendered[i],s=(1.4+p.salt*2.2)*scale;
-  const a=p.phase+drift*.16,b=a+1.7+p.salt;
-  const mid=[r[0]+Math.cos(a)*s,r[1]+Math.sin(a)*s];
-  const end=[r[0]+Math.cos(a)*s+Math.cos(b)*s*.9,r[1]+Math.sin(a)*s+Math.sin(b)*s*.9];
-  scribbleTo(c,r,mid,p.salt,drift,0.4*scale,3,0.5*scale);
-  scribbleTo(c,mid,end,p.salt+.4,drift,0.5*scale,3,0.6*scale);
+ for(const s of strands.contour){
+  strokePath(c,s.path,rendered,s.salt,drift,(0.35+s.salt*.25)*scale);
+ }
+ c.stroke();
+ c.globalAlpha=.32;c.lineWidth=mobile?.4:.44;
+ c.beginPath();
+ for(const s of strands.contour){
+  if(s.kind!=='head'&&s.salt>.55)continue;
+  strokePath(c,s.path,rendered,s.salt+.19,drift,(0.7+s.salt*.4)*scale);
  }
  c.stroke();
  c.globalAlpha=1;
 }
+
 const sizeTarget=humanHero||portrait;
 new ResizeObserver(entries=>{
  const r=entries[0].contentRect,d=Math.min(devicePixelRatio||1,2);
@@ -176,76 +244,8 @@ new ResizeObserver(entries=>{
  drawHuman();
 }).observe(sizeTarget);
 
-function clampPitch(v){return Math.max(-PITCH_MAX,Math.min(PITCH_MAX,v));}
-function beginReturn(){
- returning=true;returnAt=performance.now();
- fromYaw=dragYaw;fromPitch=dragPitch;
- if(reduceMotion.matches){fromVelYaw=0;fromVelPitch=0;}
- else{
-  const maxV=2.8;
-  fromVelYaw=Math.max(-maxV,Math.min(maxV,velYaw));
-  fromVelPitch=Math.max(-maxV,Math.min(maxV,velPitch));
- }
- velYaw=0;velPitch=0;
-}
-function endDrag(e){
- if(dragId!==null&&e&&e.pointerId!==dragId)return;
- if(!armed&&!dragging)return;
- const was=dragging;
- dragging=false;armed=false;
- humanHero.classList.remove('is-dragging');
- try{if(dragId!==null)humanHero.releasePointerCapture(dragId);}catch(_){}
- dragId=null;
- if(was) beginReturn();
-}
-if(humanHero){
- humanHero.addEventListener('pointerdown',e=>{
-  if(e.button!==undefined&&e.button!==0)return;
-  // Let typography, links and the motion toggle keep the event.
-  const block=e.target.closest && e.target.closest('a,button,input,textarea,h1,p,.hero-kicker,.hero-copy-fit,.hero-top,.hero-bottom');
-  if(block)return;
-  armed=true;dragging=false;returning=false;dragId=e.pointerId;
-  startX=lastX=e.clientX;startY=lastY=e.clientY;lastMoveT=performance.now();
-  velYaw=0;velPitch=0;
- });
- humanHero.addEventListener('pointermove',e=>{
-  if((!armed&&!dragging)||(dragId!==null&&e.pointerId!==dragId))return;
-  const now=performance.now();
-  const tdx=e.clientX-startX,tdy=e.clientY-startY;
-  if(!dragging){
-   if(Math.hypot(tdx,tdy)<SLOP)return;
-   if(e.pointerType==='touch'&&Math.abs(tdy)>Math.abs(tdx)){
-    armed=false;dragId=null;return;
-   }
-   dragging=true;
-   humanHero.classList.add('is-dragging');
-   try{humanHero.setPointerCapture(dragId);}catch(_){}
-  }
-  const dx=e.clientX-lastX,dy=e.clientY-lastY;
-  const dt=Math.max(0.008,(now-lastMoveT)/1000);
-  dragYaw+=dx*YAW_PER_PX;
-  dragPitch=clampPitch(dragPitch-dy*PITCH_PER_PX);
-  const instYaw=dx*YAW_PER_PX/dt,instPitch=-dy*PITCH_PER_PX/dt;
-  velYaw=velYaw*0.45+instYaw*0.55;
-  velPitch=velPitch*0.45+instPitch*0.55;
-  lastX=e.clientX;lastY=e.clientY;lastMoveT=now;
- });
- humanHero.addEventListener('pointerup',endDrag);
- humanHero.addEventListener('pointercancel',endDrag);
-}
-
 function humanFrame(){
- const now=performance.now();
- if(returning){
-  const u=Math.min(1,(now-returnAt)/RETURN_MS);
-  const s=2*u*u*u-3*u*u+1;
-  const vterm=(u*u*u-2*u*u+u)*(RETURN_MS/1000);
-  dragYaw=s*fromYaw+vterm*fromVelYaw;
-  dragPitch=clampPitch(s*fromPitch+vterm*fromVelPitch);
-  if(u>=1){returning=false;dragYaw=0;dragPitch=0;}
- }
- const moving=dragging||returning||Math.abs(dragYaw)+Math.abs(dragPitch)>1e-4;
- if(time!==lastDraw||moving){lastDraw=time;drawHuman();}
+ if(time!==lastDraw){lastDraw=time;drawHuman();}
  requestAnimationFrame(humanFrame);
 }
 requestAnimationFrame(humanFrame);
