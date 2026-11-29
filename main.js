@@ -8,7 +8,7 @@ function clock(){document.querySelector('#clock').textContent=new Intl.DateTimeF
 const projectData=[
   {
     "title": "智詢平台",
-    "description": "讓主管不必離開報告頁，就能向 AI Agent 提問，並把依據與紀錄留下。",
+    "description": "讓讀報告的人不必離開報告頁，就能向 AI Agent 提問，並把依據與紀錄留下。",
     "advantages": [
       [
         "問在原本的報告頁",
@@ -25,7 +25,7 @@ const projectData=[
     ],
     "proof": "以上僅說明架構與能力：報告頁提問、MCP 工具與證據、問答軌跡與 Word 匯出。",
     "idea": "先定提問發生在報告頁上、工具與證據怎麼進來、軌跡與匯出怎麼留下，再帶 5 個 AI Agent 依這個架構開發。",
-    "experience": "報告已在頁面上，但主管還要追問數字從哪來、結論怎麼形成，而且這些問答需要留存。",
+    "experience": "報告已在頁面上，但讀報告的人還要追問數字從哪來、結論怎麼形成，而且這些問答需要留存。",
     "url": ""
   },
   {
